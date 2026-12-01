@@ -757,7 +757,7 @@ function drawHeat(daily) {
       tp.show(ev, `${md(r.date)}：${p.length ? p.join('・') : 'お休み'}`);
     }).on('pointerleave', () => tp.hide());
   ['日','月','火','水','木','金','土'].forEach((t, i) => svg.append('text').attr('x', 0).attr('y', top + i * step + cell - 3).style('font-family', 'var(--jp)').text(t));
-  const months = d3.utcMonth.range(d3.utcMonth.ceil(rows[0].d), rows[rows.length - 1].d);
+  const months = d3.utcMonth.range(d3.utcMonth.ceil(rows[0].d), d3.utcDay.offset(rows[rows.length - 1].d, 1));
   const labelCol = (d) => { const w = d3.utcSunday.count(start, d); return d.getUTCDay() === 0 ? w : w + 1; };
   svg.append('g').selectAll('text').data([{d: rows[0].d, col: 0}, ...months.map((d) => ({d, col: labelCol(d)}))]).join('text')
     .attr('x', (m) => lab + m.col * step).attr('y', 11).style('font-weight', 700).style('letter-spacing', '.1em').text((m) => d3.utcFormat('%b')(m.d).toUpperCase());

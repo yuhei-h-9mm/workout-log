@@ -331,6 +331,7 @@ tbody tr:hover { background: var(--panel2); }
 const GOAL_10K = 44 * 60, KYOTO = 513.6;
 const RACE = { date: '2026-12-20', name: '足立フレンドリーマラソン（ハーフ）', distance: 21.0975, targetSec: 100 * 60, targetLabel: '1:40:00' };
 const MONTH_GOALS = { '2026-11': 80 }; // 月報で決めた月間ランニング目標(km)
+const MONTH_NOTES = { '2026-12': '距離より結果。サブ100に集中' }; // 距離目標がない月のひとこと
 const $ = (id) => document.getElementById(id);
 const fmt = (v, d = 0) => d3.format(',.' + d + 'f')(v);
 const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
@@ -490,7 +491,7 @@ function fillRace(daily, S, records) {
     set('mg-goal', ' / ' + goal + 'km');
     set('mg-note', last.run_km >= goal ? '目標達成！' : `あと ${fmt(goal - last.run_km, 1)}km`);
     requestAnimationFrame(() => { $('mg-bar').style.width = Math.min(100, last.run_km / goal * 100) + '%'; });
-  } else { set('mg-goal', 'km'); set('mg-note', '目標は未設定'); }
+  } else { set('mg-goal', 'km'); set('mg-note', MONTH_NOTES[last.month] || '目標は未設定'); }
   const W = weekly(daily), cur = W[W.length - 1], prev = W[W.length - 2];
   set('wk-km', fmt(cur.km, 1));
   set('wk-note', prev ? `先週 ${fmt(prev.km, 1)}km` + (cur.jump ? ' ・ 急増に注意' : '') : '—');

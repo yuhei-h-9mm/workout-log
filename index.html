@@ -235,7 +235,7 @@ tbody tr:hover { background: var(--panel2); }
       <div class="hs"><div class="k">Longest</div><div class="v"><span id="h-longest">—</span><small>km</small></div></div>
     </div>
     <div class="route">
-      <div class="route-head"><span>TOKYO → KYOTO 513.6KM</span><b><span id="kyoto">—</span>%</b></div>
+      <div class="route-head"><span>TOKYO → OSAKA 552.6KM</span><b><span id="kyoto">—</span>%</b></div>
       <div class="track"><span id="k-bar"></span></div>
     </div>
   </section>
@@ -328,7 +328,7 @@ tbody tr:hover { background: var(--panel2); }
 </div>
 
 <script>
-const GOAL_10K = 44 * 60, KYOTO = 513.6;
+const GOAL_10K = 44 * 60, KYOTO = 552.6; // 東京→新大阪（東海道新幹線 営業キロ）。12/4に京都（513.6km）通過
 const RACE = { date: '2026-12-20', name: '足立フレンドリーマラソン（ハーフ）', distance: 21.0975, targetSec: 100 * 60, targetLabel: '1:40:00' };
 const MONTH_GOALS = { '2026-11': 80 }; // 月報で決めた月間ランニング目標(km)
 const MONTH_NOTES = { '2026-12': '距離より結果。サブ100に集中' }; // 距離目標がない月のひとこと
@@ -645,7 +645,7 @@ function fillWrapped(daily, records, S, lastDrink) {
     const vv = document.createElement('div'); vv.className = 'v'; vv.textContent = v; if (unit) { const u = document.createElement('small'); u.textContent = unit; vv.append(u); }
     top.append(kk, vv); const tt = document.createElement('div'); tt.className = 't'; tt.textContent = t; c.append(top, tt); box.append(c); };
   const km = Math.round(sum('run_km') * 10) / 10;
-  card('TOTAL DISTANCE', fmt(km, 1), 'km', `東京から京都（513.6km）の${Math.round(km / KYOTO * 100)}%。1年目でここまで来ました。`);
+  card('TOTAL DISTANCE', fmt(km, 1), 'km', `東京から大阪（552.6km）の${Math.round(km / KYOTO * 100)}%。12月4日に京都を通過しました。`);
   card('ACTIVE DAYS', sum('active_day'), '日', `6月7日から${rows.length}日のうち、${sum('active_day')}日体を動かしました。走った日は${sum('run_day')}日。`);
   const byMonth = d3.rollups(rows, (rs) => d3.sum(rs, (r) => +r.run_km), (r) => r.month).sort((a, b) => b[1] - a[1]);
   if (byMonth.length) card('BEST MONTH', +byMonth[0][0].slice(5) + '月', '', `いちばん走った月は${fmt(byMonth[0][1], 1)}km。`);

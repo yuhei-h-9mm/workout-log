@@ -247,14 +247,14 @@ tbody tr:hover { background: var(--panel2); }
   </section>
 
   <section>
-    <div class="sec-h"><h2>NEXT RACE</h2><span>次の大会</span></div>
+    <div class="sec-h"><h2 id="race-h">NEXT RACE</h2><span id="race-hj">次の大会</span></div>
     <div class="race">
       <div class="race-main">
         <div class="eyebrow">Half Marathon ／ ハーフマラソン</div>
         <div class="race-name">足立フレンドリーマラソン</div>
         <div class="race-when" id="race-date">—</div>
-        <div class="race-count"><span class="big" id="race-days">—</span><span class="lab">DAYS TO GO<br>大会まであと</span></div>
-        <div class="race-meta"><span>TARGET<b id="race-target">—</b></span><span>PACE<b id="race-pace">—</b><small> /KM</small></span><span>WEEKS<b id="race-weeks">—</b></span></div>
+        <div class="race-count"><span class="big" id="race-days">—</span><span class="lab" id="race-lab">DAYS TO GO<br>大会まであと</span></div>
+        <div class="race-meta"><span>TARGET<b id="race-target">—</b></span><span>PACE<b id="race-pace">—</b><small> /KM</small></span><span id="race-wk-l">WEEKS<b id="race-weeks">—</b></span></div>
       </div>
       <div class="race-side">
         <div class="card accent-run"><div class="k">Monthly Goal<span class="j" id="mg-label">今月の目標</span></div><div class="v"><span id="mg-done">—</span><small id="mg-goal">—</small></div><div class="goalbar"><span id="mg-bar"></span></div><div class="n" id="mg-note">—</div></div>
@@ -331,7 +331,7 @@ tbody tr:hover { background: var(--panel2); }
 const GOAL_10K = 44 * 60, KYOTO = 552.6; // 東京→新大阪（東海道新幹線 営業キロ）。12/4に京都（513.6km）通過
 const RACE = { date: '2026-12-20', name: '足立フレンドリーマラソン（ハーフ）', distance: 21.0975, targetSec: 100 * 60, targetLabel: '1:40:00' };
 const MONTH_GOALS = { '2026-11': 80 }; // 月報で決めた月間ランニング目標(km)
-const MONTH_NOTES = { '2026-12': '距離より結果。サブ100に集中' }; // 距離目標がない月のひとこと
+const MONTH_NOTES = { '2026-12': '距離より結果。12/20にサブ100達成！' }; // 距離目標がない月のひとこと
 const $ = (id) => document.getElementById(id);
 const fmt = (v, d = 0) => d3.format(',.' + d + 'f')(v);
 const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
@@ -446,7 +446,7 @@ function fillNumbers(daily, S, updated, records) {
   set('days', daily.length); set('active', S.sum('active_day'));
   set('longest-inline', fmt(+S.longest.run_km, 1)); set('best-inline', S.b ? S.b.time : '—');
   countUp($('h-active'), S.sum('active_day')); countUp($('h-run'), S.sum('run_day')); countUp($('h-streak'), S.best); countUp($('h-longest'), +S.longest.run_km, 1);
-  set('kyoto', Math.round(S.km / KYOTO * 100));
+  set('kyoto', Math.floor(S.km / KYOTO * 100));
   requestAnimationFrame(() => { $('k-bar').style.width = Math.min(100, S.km / KYOTO * 100) + '%'; });
   set('t-best', S.b ? S.b.time : '—'); set('t-best-date', S.b ? `${md(S.b.date)} ・ ${S.b.pace} /KM` : '—');
   if (S.b) { const g = +S.b.seconds - GOAL_10K; if (g > 0) set('t-gap', g); else { set('t-gap', 'CLEAR!'); set('t-gap-u', ''); set('t-gap-n', `${md(S.b.date)}に目標達成`); } } else set('t-gap', '—');
@@ -484,6 +484,13 @@ function fillRace(daily, S, records) {
   set('race-date', d3.utcFormat('%Y.%m.%d')(race) + '（' + '日月火水木金土'[race.getUTCDay()] + '）');
   set('race-days', days >= 0 ? days : 'DONE'); set('race-target', RACE.targetLabel);
   set('race-pace', mmss(RACE.targetSec / RACE.distance)); set('race-weeks', Math.max(0, Math.ceil(days / 7)));
+  const res = records.find((r) => r.date === RACE.date && !r.segment);
+  if (res && days <= 0) {
+    set('race-h', 'RACE RESULT'); set('race-hj', '大会結果');
+    set('race-days', hms(+res.seconds)); $('race-lab').innerHTML = 'FINISH<br>完走タイム';
+    set('race-pace', res.pace);
+    $('race-wk-l').innerHTML = 'RESULT<b>' + (+res.seconds <= RACE.targetSec ? 'CLEAR!' : 'FINISH') + '</b>';
+  }
   const last = S.monthly[S.monthly.length - 1], goal = MONTH_GOALS[last.month];
   set('mg-label', +last.month.slice(5) + '月の目標');
   set('mg-done', fmt(last.run_km, 1));

@@ -653,7 +653,7 @@ function fillMilestones(g) {
   }
 }
 
-function fillWrapped(daily, records, S, lastDrink) {
+function fillWrapped(daily, records, S, lastDrink, soberBest) {
   const sec = $('wrapped'), box = $('wr'); if (!sec || !box) return;
   const today = todayJST(), q = new URLSearchParams(location.search);
   const show = q.has('wrapped') || (today >= utc('2026-12-21') && today < utc('2027-02-01'));
@@ -679,7 +679,7 @@ function fillWrapped(daily, records, S, lastDrink) {
   if (wd.length) card('FAVORITE DAY', '日月火水木金土'[wd[0][0]] + '曜', '', `いちばん多く走った曜日。${wd[0][1]}回走りました。`);
   const sets = sum('pushup_sets') + sum('situp_sets') + sum('squat_sets') + sum('glute_sets');
   card('STRENGTH', fmt(sum('pushup_reps') + sum('situp_reps') + sum('squat_reps')), '回', `腕立て・腹筋・スクワットの合計回数。ほかに動画トレーニングを${sets}セット。`);
-  if (lastDrink) { const n = Math.round((today - utc(lastDrink)) / 86400000); card('NO ALCOHOL', n, '日', `${md(lastDrink)}を最後に、お酒を飲まない日が続いています。`); }
+  if (soberBest && soberBest.days) card('NO ALCOHOL', soberBest.days, '日', `最長記録。${md(soberBest.from)}から${md(soberBest.to)}まで、ハーフマラソンの前日までお酒を飲まずに過ごしました。`);
   card('2027', 'NEXT', '', '来年はどこまで行けるか。Keep moving.');
 }
 
@@ -799,7 +799,7 @@ Promise.all([fetch('data/daily.json').then((r) => r.json()), fetch('data/records
     fillNumbers(daily, S, d.updated, records);
     fillRecent(daily, records, S);
     if (goals) fillMilestones(goals);
-    fillWrapped(daily, records, S, d.last_drink);
+    fillWrapped(daily, records, S, d.last_drink, d.sober_best);
     if (d.last_drink) { const n = Math.round((todayJST() - utc(d.last_drink)) / 86400000); const el = $('h-sober'); if (el) el.textContent = n; }
     const drawAll = () => { drawMonthly(S); drawCum(S); drawWeekly(daily); drawPb(records); drawPace(records); drawHeat(daily); firstDraw = false; };
     drawAll();

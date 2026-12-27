@@ -250,8 +250,8 @@ tbody tr:hover { background: var(--panel2); }
     <div class="sec-h"><h2 id="race-h">NEXT RACE</h2><span id="race-hj">次の大会</span></div>
     <div class="race">
       <div class="race-main">
-        <div class="eyebrow">Half Marathon ／ ハーフマラソン</div>
-        <div class="race-name">足立フレンドリーマラソン</div>
+        <div class="eyebrow" id="race-type">—</div>
+        <div class="race-name" id="race-name">—</div>
         <div class="race-when" id="race-date">—</div>
         <div class="race-count"><span class="big" id="race-days">—</span><span class="lab" id="race-lab">DAYS TO GO<br>大会まであと</span></div>
         <div class="race-meta"><span>TARGET<b id="race-target">—</b></span><span>PACE<b id="race-pace">—</b><small> /KM</small></span><span id="race-wk-l">WEEKS<b id="race-weeks">—</b></span></div>
@@ -329,7 +329,8 @@ tbody tr:hover { background: var(--panel2); }
 
 <script>
 const GOAL_10K = 44 * 60, KYOTO = 552.6; // 東京→新大阪（東海道新幹線 営業キロ）。12/4に京都（513.6km）通過
-const RACE = { date: '2026-12-20', name: '足立フレンドリーマラソン（ハーフ）', distance: 21.0975, targetSec: 100 * 60, targetLabel: '1:40:00' };
+const RACE = { date: '2027-04-18', name: 'かすみがうらマラソン', type: 'Full Marathon ／ フルマラソン', distance: 42.195, targetSec: null, targetLabel: '完走' }; // 開催日は見込み。目標タイムが決まったら targetSec/targetLabel を入れる
+const HALF_GOAL = { sec: 100 * 60, label: '1:40:00' }; // 2026年のハーフ目標（12/20 足立フレンドリーマラソンでクリア）
 const MONTH_GOALS = { '2026-11': 80 }; // 月報で決めた月間ランニング目標(km)
 const MONTH_NOTES = { '2026-12': '距離より結果。12/20にサブ100達成！' }; // 距離目標がない月のひとこと
 const $ = (id) => document.getElementById(id);
@@ -482,14 +483,15 @@ function fillRace(daily, S, records) {
   const race = utc(RACE.date), today = todayJST();
   const days = Math.round((race - today) / 86400000);
   set('race-date', d3.utcFormat('%Y.%m.%d')(race) + '（' + '日月火水木金土'[race.getUTCDay()] + '）');
+  set('race-name', RACE.name); set('race-type', RACE.type);
   set('race-days', days >= 0 ? days : 'DONE'); set('race-target', RACE.targetLabel);
-  set('race-pace', mmss(RACE.targetSec / RACE.distance)); set('race-weeks', Math.max(0, Math.ceil(days / 7)));
+  set('race-pace', RACE.targetSec ? mmss(RACE.targetSec / RACE.distance) : '—'); set('race-weeks', Math.max(0, Math.ceil(days / 7)));
   const res = records.find((r) => r.date === RACE.date && !r.segment);
   if (res && days <= 0) {
     set('race-h', 'RACE RESULT'); set('race-hj', '大会結果');
     set('race-days', hms(+res.seconds)); $('race-lab').innerHTML = 'FINISH<br>完走タイム';
     set('race-pace', res.pace);
-    $('race-wk-l').innerHTML = 'RESULT<b>' + (+res.seconds <= RACE.targetSec ? 'CLEAR!' : 'FINISH') + '</b>';
+    $('race-wk-l').innerHTML = 'RESULT<b>' + (RACE.targetSec && +res.seconds <= RACE.targetSec ? 'CLEAR!' : 'FINISH') + '</b>';
   }
   const last = S.monthly[S.monthly.length - 1], goal = MONTH_GOALS[last.month];
   set('mg-label', +last.month.slice(5) + '月の目標');
@@ -505,7 +507,7 @@ function fillRace(daily, S, records) {
   const p5 = bestIn(records, 4.95, 5.5), ph = bestIn(records, 21.0, 21.5);
   set('pb5', p5 ? p5.time : '—'); set('pb5-n', p5 ? `${md(p5.date)} ・ ${p5.pace} /KM` : 'タイム記録待ち');
   set('pbh', ph ? hms(+ph.seconds) : '—');
-  if (ph) { const g = +ph.seconds - RACE.targetSec; set('h-gap', g > 0 ? hms(g) : 'CLEAR!'); set('h-gap-n', g > 0 ? '目標まであと（分:秒）' : '目標達成！'); } set('pbh-n', ph ? `${md(ph.date)} ・ ${ph.pace} /KM` : 'タイム記録待ち');
+  if (ph) { const g = +ph.seconds - HALF_GOAL.sec; set('h-gap', g > 0 ? hms(g) : 'CLEAR!'); set('h-gap-n', g > 0 ? '目標まであと（分:秒）' : '目標達成！'); } set('pbh-n', ph ? `${md(ph.date)} ・ ${ph.pace} /KM` : 'タイム記録待ち');
 }
 
 function drawWeekly(daily) {
@@ -534,7 +536,7 @@ function drawPace(records) {
   const y = d3.scaleLinear().domain([d3.min(rows, (r) => r.p) - 10, d3.max(rows, (r) => r.p) + 10]).range([H - mg.b, mg.t]);
   svg.append('g').selectAll('line').data(y.ticks(4)).join('line').attr('x1', mg.l).attr('x2', W - mg.r).attr('y1', y).attr('y2', y).style('stroke', 'var(--grid)');
   svg.append('g').selectAll('text').data(y.ticks(4)).join('text').attr('x', mg.l - 8).attr('y', (v) => y(v) + 4).attr('text-anchor', 'end').text(mmss);
-  const target = RACE.targetSec / RACE.distance;
+  const target = HALF_GOAL.sec / 21.0975;
   if (target > y.domain()[0] && target < y.domain()[1]) {
     svg.append('line').attr('x1', mg.l).attr('x2', W - mg.r).attr('y1', y(target)).attr('y2', y(target)).style('stroke', 'var(--blue)').style('stroke-dasharray', '6 5');
     svg.append('text').attr('x', W - mg.r).attr('y', y(target) - 6).attr('text-anchor', 'end').style('fill', 'var(--blue)').text('HALF TARGET ' + mmss(target));
@@ -580,7 +582,7 @@ function fillRecent(daily, records, S) {
     if (rec && +rec.distance_km === 10 && S.b && rec.date === S.b.date) chips.append(el('span', 'chip pb', '10K PB'));
     if (rec && +rec.distance_km === 10 && +rec.seconds <= GOAL_10K) chips.append(el('span', 'chip clear', 'GOAL CLEAR'));
     if (halfBest && halfBest.date === r.date) chips.append(el('span', 'chip pb', 'HALF PB'));
-    if (rec && +rec.distance_km >= 21 && +rec.seconds <= RACE.targetSec) chips.append(el('span', 'chip clear', 'HALF CLEAR'));
+    if (rec && +rec.distance_km >= 21 && +rec.distance_km < 22 && +rec.seconds <= HALF_GOAL.sec) chips.append(el('span', 'chip clear', 'HALF CLEAR'));
     if (run && +r.run_km >= 15) chips.append(el('span', 'chip', 'LONG RUN'));
     const m = ms.get(r.date);
     if (m) {
@@ -661,7 +663,7 @@ function fillWrapped(daily, records, S, lastDrink) {
   card('LONGEST RUN', fmt(+longest.run_km, 1), 'km', `${md(longest.date)}に走った最長距離。`);
   if (S.b) card('10K BEST', S.b.time, '', `最初の目標は54:10。そこから${hms(54 * 60 + 10 - +S.b.seconds)}縮めました。`);
   const half = records.filter((r) => +r.distance_km >= 21 && +r.seconds > 0).sort((a, b) => +a.seconds - +b.seconds)[0];
-  if (half) card('HALF BEST', hms(+half.seconds), '', +half.seconds <= RACE.targetSec ? '目標の1:40:00をクリア！' : `目標の1:40:00まで、あと${hms(+half.seconds - RACE.targetSec)}。来年の楽しみに。`);
+  if (half) card('HALF BEST', hms(+half.seconds), '', +half.seconds <= HALF_GOAL.sec ? '目標の1:40:00をクリア！' : `目標の1:40:00まで、あと${hms(+half.seconds - HALF_GOAL.sec)}。来年の楽しみに。`);
   const wd = d3.rollups(rows.filter((r) => +r.run_km > 0), (rs) => rs.length, (r) => utc(r.date).getUTCDay()).sort((a, b) => b[1] - a[1]);
   if (wd.length) card('FAVORITE DAY', '日月火水木金土'[wd[0][0]] + '曜', '', `いちばん多く走った曜日。${wd[0][1]}回走りました。`);
   const sets = sum('pushup_sets') + sum('situp_sets') + sum('squat_sets') + sum('glute_sets');

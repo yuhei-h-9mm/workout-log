@@ -230,7 +230,7 @@ tbody tr:hover { background: var(--panel2); }
   <section class="hero">
     <div class="eyebrow">Total Distance ／ 総走行距離</div>
     <div class="hero-main"><span class="hero-num" id="km">—</span><span class="hero-unit">KM</span></div>
-    <p class="hero-lead">6月7日から<span id="last-date">—</span>まで、<b id="days">—</b>日のうち<b id="active">—</b>日体を動かしました。<br>最長は<b id="longest-inline">—</b>km、10kmの自己ベストは<b id="best-inline">—</b>。</p>
+    <p class="hero-lead">6月7日から<span id="last-date">—</span>まで、<b id="days">—</b>日のうち<b id="active">—</b>日体を動かしました。<br>10kmの自己ベストは<b id="best-inline">—</b>、ハーフの自己ベストは<b id="half-inline">—</b>。</p>
     <div class="hero-stats">
       <div class="hs"><div class="k">Active Days</div><div class="v"><span id="h-active">—</span><small>日</small></div></div>
       <div class="hs"><div class="k">Run Days</div><div class="v"><span id="h-run">—</span><small>日</small></div></div>
@@ -451,7 +451,7 @@ function fillNumbers(daily, S, updated, records) {
   set('last-date', md(daily[daily.length - 1].date).replace('/', '月') + '日');
   countUp($('km'), S.km, 1);
   set('days', daily.length); set('active', S.sum('active_day'));
-  set('longest-inline', fmt(+S.longest.run_km, 1)); set('best-inline', S.b ? S.b.time : '—');
+  set('best-inline', S.b ? S.b.time : '—'); { const h = bestIn(records, 21.0, 21.5); set('half-inline', h ? hms(+h.seconds) : '—'); }
   countUp($('h-active'), S.sum('active_day')); countUp($('h-run'), S.sum('run_day')); countUp($('h-streak'), S.best); countUp($('h-longest'), +S.longest.run_km, 1);
   set('kyoto', Math.floor(S.km / KYOTO * 100));
   requestAnimationFrame(() => { $('k-bar').style.width = Math.min(100, S.km / KYOTO * 100) + '%'; });

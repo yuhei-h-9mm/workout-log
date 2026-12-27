@@ -62,6 +62,10 @@ body { margin: 0; color: var(--fg); font-family: var(--jp); -webkit-font-smoothi
 .route-head { display: flex; justify-content: space-between; font-family: var(--en); font-size: 11px; font-weight: 700; letter-spacing: .16em; color: rgba(255,255,255,.8); }
 .route-head b { color: #fff; }
 .track { position: relative; height: 8px; border-radius: 4px; background: rgba(255,255,255,.25); margin-top: 8px; overflow: hidden; }
+.track i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--navy); opacity: .55; z-index: 1; }
+.stops { position: relative; height: 16px; margin-top: 4px; font-family: var(--en); font-size: 10px; font-weight: 700; letter-spacing: .12em; color: rgba(255,255,255,.75); }
+.stops span { position: absolute; white-space: nowrap; }
+.stops span.done { color: #fff; }
 .track span { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, #ffffff, #d8f3ff); border-radius: 4px; transition: width 1.4s cubic-bezier(.2,.8,.2,1); }
 
 /* race */
@@ -235,8 +239,9 @@ tbody tr:hover { background: var(--panel2); }
       <div class="hs"><div class="k">Longest</div><div class="v"><span id="h-longest">—</span><small>km</small></div></div>
     </div>
     <div class="route">
-      <div class="route-head"><span>TOKYO → OSAKA 552.6KM</span><b><span id="kyoto">—</span>%</b></div>
-      <div class="track"><span id="k-bar"></span></div>
+      <div class="route-head"><span>TOKYO → HIMEJI 644.3KM</span><b><span id="kyoto">—</span>%</b></div>
+      <div class="track" id="k-track"><span id="k-bar"></span></div>
+      <div class="stops" id="k-stops"></div>
     </div>
   </section>
 
@@ -328,7 +333,8 @@ tbody tr:hover { background: var(--panel2); }
 </div>
 
 <script>
-const GOAL_10K = 44 * 60, KYOTO = 552.6; // 東京→新大阪（東海道新幹線 営業キロ）。12/4に京都（513.6km）通過
+const GOAL_10K = 44 * 60, KYOTO = 644.3; // 東京→姫路（東海道・山陽新幹線 営業キロ）。12/4に京都（513.6km）、12/27に新大阪（552.6km）通過
+const ROUTE_STOPS = [{ name: 'KOBE', km: 589.5 }]; // 途中の通過点（新神戸）
 const RACE = { date: '2027-04-18', name: 'かすみがうらマラソン', type: 'Full Marathon ／ フルマラソン', distance: 42.195, targetSec: null, targetLabel: '完走' }; // 開催日は見込み。目標タイムが決まったら targetSec/targetLabel を入れる
 const HALF_GOAL = { sec: 100 * 60, label: '1:40:00' }; // 2026年のハーフ目標（12/20 足立フレンドリーマラソンでクリア）
 const MONTH_GOALS = { '2026-11': 80 }; // 月報で決めた月間ランニング目標(km)
@@ -449,6 +455,11 @@ function fillNumbers(daily, S, updated, records) {
   countUp($('h-active'), S.sum('active_day')); countUp($('h-run'), S.sum('run_day')); countUp($('h-streak'), S.best); countUp($('h-longest'), +S.longest.run_km, 1);
   set('kyoto', Math.floor(S.km / KYOTO * 100));
   requestAnimationFrame(() => { $('k-bar').style.width = Math.min(100, S.km / KYOTO * 100) + '%'; });
+  ROUTE_STOPS.forEach((st) => {
+    const pos = st.km / KYOTO * 100, tick = document.createElement('i'); tick.style.left = pos + '%'; $('k-track').appendChild(tick);
+    const lab = document.createElement('span'); if (S.km >= st.km) lab.className = 'done'; lab.textContent = S.km >= st.km ? `${st.name} ✓` : `${st.name} ${st.km}KM ・ あと${fmt(st.km - S.km, 1)}KM`;
+    lab.style.right = (100 - pos) + '%'; $('k-stops').appendChild(lab);
+  });
   set('t-best', S.b ? S.b.time : '—'); set('t-best-date', S.b ? `${md(S.b.date)} ・ ${S.b.pace} /KM` : '—');
   if (S.b) { const g = +S.b.seconds - GOAL_10K; if (g > 0) set('t-gap', g); else { set('t-gap', 'CLEAR!'); set('t-gap-u', ''); set('t-gap-n', `${md(S.b.date)}に目標達成`); } } else set('t-gap', '—');
   const last = S.monthly[S.monthly.length - 1];
@@ -655,7 +666,7 @@ function fillWrapped(daily, records, S, lastDrink) {
     const vv = document.createElement('div'); vv.className = 'v'; vv.textContent = v; if (unit) { const u = document.createElement('small'); u.textContent = unit; vv.append(u); }
     top.append(kk, vv); const tt = document.createElement('div'); tt.className = 't'; tt.textContent = t; c.append(top, tt); box.append(c); };
   const km = Math.round(sum('run_km') * 10) / 10;
-  card('TOTAL DISTANCE', fmt(km, 1), 'km', `東京から大阪（552.6km）の${Math.round(km / KYOTO * 100)}%。12月4日に京都を通過しました。`);
+  card('TOTAL DISTANCE', fmt(km, 1), 'km', `12月4日に京都、12月27日に大阪を通過。次は姫路（644.3km）まで${Math.floor(km / KYOTO * 100)}%です。`);
   card('ACTIVE DAYS', sum('active_day'), '日', `6月7日から${rows.length}日のうち、${sum('active_day')}日体を動かしました。走った日は${sum('run_day')}日。`);
   const byMonth = d3.rollups(rows, (rs) => d3.sum(rs, (r) => +r.run_km), (r) => r.month).sort((a, b) => b[1] - a[1]);
   if (byMonth.length) card('BEST MONTH', +byMonth[0][0].slice(5) + '月', '', `いちばん走った月は${fmt(byMonth[0][1], 1)}km。`);

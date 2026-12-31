@@ -335,6 +335,7 @@ tbody tr:hover { background: var(--panel2); }
 <script>
 const GOAL_10K = 44 * 60, KYOTO = 644.3; // 東京→姫路（東海道・山陽新幹線 営業キロ）。12/4に京都（513.6km）、12/27に新大阪（552.6km）通過
 const ROUTE_STOPS = [{ name: 'KOBE', km: 589.5 }]; // 途中の通過点（新神戸）
+const KM_ADJUST = 0.23; // Nikeの年間合計（2026年 595.3km）に合わせる端数。各ランの表示に出ない小数点以下の差
 const RACE = { date: '2027-04-18', name: 'かすみがうらマラソン', type: 'Full Marathon ／ フルマラソン', distance: 42.195, targetSec: null, targetLabel: '完走' }; // 開催日は見込み。目標タイムが決まったら targetSec/targetLabel を入れる
 const HALF_GOAL = { sec: 100 * 60, label: '1:40:00' }; // 2026年のハーフ目標（12/20 足立フレンドリーマラソンでクリア）
 const MONTH_GOALS = { '2026-11': 80 }; // 月報で決めた月間ランニング目標(km)
@@ -433,7 +434,7 @@ function summarize(daily, records) {
   let best = 0, cur = 0;
   for (const r of daily) { cur = +r.active_day ? cur + 1 : 0; best = Math.max(best, cur); }
   const longest = daily.reduce((a, r) => (+r.run_km > +a.run_km ? r : a), daily[0]);
-  const km = Math.round(sum('run_km') * 10) / 10;
+  const km = Math.round((sum('run_km') + KM_ADJUST) * 10) / 10;
   const ten = records.filter((r) => +r.distance_km === 10);
   const b = ten.length ? ten.reduce((a, r) => (+r.seconds < +a.seconds ? r : a)) : null;
   const lab = (reps, sets) => [reps ? reps + '回' : '', sets ? sets + 'セット' : ''].filter(Boolean).join(' + ') || '—';
@@ -666,7 +667,7 @@ function fillWrapped(daily, records, S, lastDrink, soberBest) {
     const top = document.createElement('div'); const kk = document.createElement('div'); kk.className = 'k'; kk.textContent = k;
     const vv = document.createElement('div'); vv.className = 'v'; vv.textContent = v; if (unit) { const u = document.createElement('small'); u.textContent = unit; vv.append(u); }
     top.append(kk, vv); const tt = document.createElement('div'); tt.className = 't'; tt.textContent = t; c.append(top, tt); box.append(c); };
-  const km = Math.round(sum('run_km') * 10) / 10;
+  const km = Math.round((sum('run_km') + KM_ADJUST) * 10) / 10;
   card('TOTAL DISTANCE', fmt(km, 1), 'km', `12月4日に京都、12月27日に大阪を通過。次は姫路（644.3km）まで${Math.floor(km / KYOTO * 100)}%です。`);
   card('ACTIVE DAYS', sum('active_day'), '日', `6月7日から${rows.length}日のうち、${sum('active_day')}日体を動かしました。走った日は${sum('run_day')}日。`);
   const byMonth = d3.rollups(rows, (rs) => d3.sum(rs, (r) => +r.run_km), (r) => r.month).sort((a, b) => b[1] - a[1]);

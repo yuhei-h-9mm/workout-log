@@ -146,6 +146,18 @@ svg text.big { fill: var(--navy); font-family: var(--num); font-size: 20px; }
 @media (max-width: 420px) { .rc-stats { grid-template-columns: repeat(2, 1fr); } }
 
 /* milestones */
+.yg-h { font-family: var(--en); font-size: 12px; font-weight: 800; letter-spacing: .18em; color: var(--blue); margin: 0 0 8px; }
+.yg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+.yg-c { background: #fff; border: 1px solid rgba(31,91,255,.15); border-left: 4px solid var(--blue); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+.yg-c.clear { border-left-color: var(--both); }
+.yg-c .k { font-family: var(--en); font-size: 11px; font-weight: 800; letter-spacing: .14em; color: rgba(13,27,58,.6); }
+.yg-c .v { font-family: var(--num); font-size: 34px; line-height: 1.05; color: var(--navy); margin-top: 4px; }
+.yg-c .v small { font-family: var(--en); font-size: 13px; margin-left: 2px; }
+.yg-c .n { font-size: 12px; color: rgba(13,27,58,.65); margin-top: 6px; white-space: pre-line; line-height: 1.5; }
+.yg-c.clear .n { color: var(--both); font-weight: 700; }
+.yg-c .bar { height: 6px; border-radius: 3px; background: rgba(31,91,255,.12); margin-top: 8px; overflow: hidden; }
+.yg-c .bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--blue), var(--sky)); }
+@media (max-width: 760px) { .yg { grid-template-columns: 1fr 1fr; } }
 .ms-progress { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px; }
 .ms-p { background: var(--navy); color: #fff; border-radius: 14px; padding: 16px 18px; min-width: 0; overflow: hidden; }
 .ms-p .k { font-family: var(--en); font-size: 11px; font-weight: 800; letter-spacing: .16em; color: #7fd8ff; }
@@ -325,6 +337,8 @@ tbody tr:hover { background: var(--panel2); }
 
   <section>
     <div class="sec-h"><h2>MILESTONES</h2><span>目標達成の歴史</span></div>
+    <div class="yg-h">2027 GOALS ／ 2027年の目標</div>
+    <div class="yg" id="ms-year"></div>
     <div class="ms-progress" id="ms-progress"></div>
     <div class="card"><div class="tl" id="tl"></div></div>
   </section>
@@ -633,6 +647,30 @@ function fillRecent(daily, records, S) {
   if (!days.length) box.append(el('p', 'rc-empty', 'まだ記録がありません'));
 }
 
+const YEAR_GOALS = { year: '2027', tenK: 43 * 60 + 20, half: 95 * 60, km: 1200 }; // 2027年の年内目標（1月の月報で決定）
+function fillYearGoals(daily, records) {
+  const box = $('ms-year'); if (!box) return; box.replaceChildren();
+  const card = (k, v, unit, note, clear, pct) => {
+    const c = document.createElement('div'); c.className = 'yg-c' + (clear ? ' clear' : '');
+    const kk = document.createElement('div'); kk.className = 'k'; kk.textContent = k;
+    const vv = document.createElement('div'); vv.className = 'v'; vv.textContent = v;
+    if (unit) { const u = document.createElement('small'); u.textContent = unit; vv.append(u); }
+    const nn = document.createElement('div'); nn.className = 'n'; nn.textContent = note;
+    c.append(kk, vv);
+    if (pct != null) { const b = document.createElement('div'); b.className = 'bar'; const sp = document.createElement('span'); sp.style.width = Math.min(100, pct) + '%'; b.append(sp); c.append(b); }
+    c.append(nn); box.append(c);
+  };
+  const t10 = records.filter((r) => +r.distance_km === 10).reduce((a, r) => (!a || +r.seconds < +a.seconds ? r : a), null);
+  const ok10 = t10 && +t10.seconds <= YEAR_GOALS.tenK;
+  card('10KM', hms(YEAR_GOALS.tenK), '', ok10 ? 'CLEAR!' : `今のベスト ${t10 ? t10.time : '—'}\nあと${t10 ? hms(+t10.seconds - YEAR_GOALS.tenK) : '—'}`, ok10);
+  const h = bestIn(records, 21.0, 21.5), okH = h && +h.seconds <= YEAR_GOALS.half;
+  card('HALF', hms(YEAR_GOALS.half), '', okH ? 'CLEAR!' : `今のベスト ${h ? hms(+h.seconds) : '—'}\nあと${h ? hms(+h.seconds - YEAR_GOALS.half) : '—'}`, okH);
+  const full = records.filter((r) => +r.distance_km >= 42 && !r.segment).reduce((a, r) => (!a || +r.seconds < +a.seconds ? r : a), null);
+  card('FULL', full ? hms(+full.seconds) : '完走', '', full ? 'CLEAR!' : `${md(RACE.date)}\n${RACE.name}`, !!full);
+  const km = daily.filter((r) => r.date.startsWith(YEAR_GOALS.year)).reduce((a, r) => a + (+r.run_km || 0), 0);
+  card(`${YEAR_GOALS.year} DISTANCE`, fmt(km, 1), 'km', km >= YEAR_GOALS.km ? 'CLEAR!' : `目標${YEAR_GOALS.km}km\nあと${fmt(YEAR_GOALS.km - km, 1)}km`, km >= YEAR_GOALS.km, km / YEAR_GOALS.km * 100);
+}
+
 function fillMilestones(g) {
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const pr = $('ms-progress'), tl = $('tl'); if (!pr || !tl) return;
@@ -802,6 +840,7 @@ Promise.all([fetch('data/daily.json').then((r) => r.json()), fetch('data/records
     fillNumbers(daily, S, d.updated, records);
     fillRecent(daily, records, S);
     if (goals) fillMilestones(goals);
+    fillYearGoals(daily, records);
     fillWrapped(daily, records, S, d.last_drink, d.sober_best);
     if (d.last_drink) { const n = Math.round((todayJST() - utc(d.last_drink)) / 86400000); const el = $('h-sober'); if (el) el.textContent = n; }
     const drawAll = () => { drawMonthly(S); drawCum(S); drawWeekly(daily); drawPb(records); drawPace(records); drawHeat(daily); firstDraw = false; };

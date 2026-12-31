@@ -338,7 +338,7 @@ const ROUTE_STOPS = [{ name: 'KOBE', km: 589.5 }]; // 途中の通過点（新�
 const KM_ADJUST = 0.23; // Nikeの年間合計（2026年 595.3km）に合わせる端数。各ランの表示に出ない小数点以下の差
 const RACE = { date: '2027-04-18', name: 'かすみがうらマラソン', type: 'Full Marathon ／ フルマラソン', distance: 42.195, targetSec: null, targetLabel: '完走' }; // 開催日は見込み。目標タイムが決まったら targetSec/targetLabel を入れる
 const HALF_GOAL = { sec: 100 * 60, label: '1:40:00' }; // 2026年のハーフ目標（12/20 足立フレンドリーマラソンでクリア）
-const MONTH_GOALS = { '2026-11': 80 }; // 月報で決めた月間ランニング目標(km)
+const MONTH_GOALS = { '2026-11': 80, '2027-01': 100 }; // 月報で決めた月間ランニング目標(km)
 const MONTH_NOTES = { '2026-12': '距離より結果。12/20にサブ100達成！' }; // 距離目標がない月のひとこと
 const $ = (id) => document.getElementById(id);
 const fmt = (v, d = 0) => d3.format(',.' + d + 'f')(v);
@@ -622,6 +622,7 @@ function fillRecent(daily, records, S) {
     if (+r.kneeup_reps) sc.append(el('span', 'chip str', `もも上げ ${r.kneeup_reps}回`));
     if (+r.grip_reps) sc.append(el('span', 'chip str', `握力 ${r.grip_reps}回`));
     if (+r.legraise_reps) sc.append(el('span', 'chip str', `足上げ ${r.legraise_reps}回`));
+    if (+r.backext_reps) sc.append(el('span', 'chip str', `背筋 ${r.backext_reps}回`));
     if (+r.roller_reps) sc.append(el('span', 'chip str', `ローラー ${r.roller_reps}回`));
     if (+r.plank_sec) sc.append(el('span', 'chip str', `プランク ${r.plank_sec}秒`));
     if (+r.gym) sc.append(el('span', 'chip str', 'ジムトレーニング'));
